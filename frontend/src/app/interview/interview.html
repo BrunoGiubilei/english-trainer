@@ -1,0 +1,121 @@
+<div class="mode-toggle">
+  <button type="button" [class.active]="mode() === 'free'" (click)="mode.set('free')">
+    Resposta livre
+  </button>
+  <button type="button" [class.active]="mode() === 'guided'" (click)="mode.set('guided')">
+    Modo guiado
+  </button>
+</div>
+
+@if (mode() === 'free') {
+<section class="layout">
+  <aside class="questions">
+    <h2>Perguntas</h2>
+    @if (loading()) {
+      <p class="muted">Carregando...</p>
+    }
+    @for (text of texts(); track text.id) {
+      <h3>{{ text.title }}</h3>
+      <ol class="sentences">
+        @for (sentence of text.sentences; track sentence.id) {
+          <li>
+            <button
+              type="button"
+              [class.active]="selected()?.id === sentence.id"
+              (click)="select(sentence)"
+            >
+              {{ sentence.en }}
+            </button>
+          </li>
+        }
+      </ol>
+    }
+  </aside>
+
+  <main class="answer">
+    @if (selected(); as question) {
+      <section class="question-card">
+        <p class="label">Pergunta</p>
+        <p class="question">{{ question.en }}</p>
+        <button type="button" class="secondary" (click)="playQuestion()">▶ Ouvir (Piper)</button>
+      </section>
+
+      <div class="record-row">
+        <button
+          type="button"
+          class="record"
+          [class.recording]="recording()"
+          [disabled]="uploading()"
+          (click)="toggleRecording()"
+        >
+          {{ recording() ? 'Parar' : uploading() ? 'Analisando...' : 'Responder' }}
+        </button>
+        @if (hasRecording()) {
+          <button type="button" class="secondary" (click)="playYourRecording()">▶ Ouvir você</button>
+        }
+        @if (player.playing(); as playing) {
+          <button type="button" class="secondary stop" (click)="player.stop()">
+            ⏹ Parar ({{ playing }})
+          </button>
+        }
+      </div>
+
+      @if (error()) {
+        <p class="error">{{ error() }}</p>
+      }
+
+      @if (result(); as r) {
+        <section class="result">
+          <div class="metrics">
+            <div class="metric">
+              <span>WPM</span>
+              <strong>{{ r.wpm ?? '-' }}</strong>
+            </div>
+            <div class="metric">
+              <span>Palavras</span>
+              <strong>{{ r.word_count }}</strong>
+            </div>
+            <div class="metric">
+              <span>Duração</span>
+              <strong>{{ r.duration }}s</strong>
+            </div>
+            <div class="metric" [class.warn]="r.filler_total > 0">
+              <span>Fillers</span>
+              <strong>{{ r.filler_total }}</strong>
+            </div>
+            <div class="metric" [class.warn]="r.repetition_total > 0">
+              <span>Repetições</span>
+              <strong>{{ r.repetition_total }}</strong>
+            </div>
+          </div>
+
+          @if (entries(r.fillers).length) {
+            <p class="label">Fillers</p>
+            <ul class="chip-list">
+              @for (entry of entries(r.fillers); track entry[0]) {
+                <li>{{ entry[0] }} × {{ entry[1] }}</li>
+              }
+            </ul>
+          }
+
+          @if (entries(r.repetitions).length) {
+            <p class="label">Repetições</p>
+            <ul class="chip-list repeat">
+              @for (entry of entries(r.repetitions); track entry[0]) {
+                <li>{{ entry[0] }} × {{ entry[1] }}</li>
+              }
+            </ul>
+          }
+
+          <p class="label">Transcrição</p>
+          <p class="transcript">{{ r.transcript }}</p>
+        </section>
+      }
+    } @else {
+      <p class="empty">Escolha uma pergunta e responda em voz alta.</p>
+    }
+  </main>
+</section>
+} @else {
+  <app-guided-drill />
+}

@@ -1,0 +1,31 @@
+# dependências
+backend/vendor/
+frontend/node_modules/
+speech/.venv/
+
+# artefatos de build
+frontend/dist/
+frontend/.angular/
+
+# ambiente / execução
+backend/.env
+.run/
+*.log
+
+# banco SQLite
+backend/database/database.sqlite
+
+# áudio gerado (voz Piper 61 MB, cache TTS, gravações)
+speech/voices/*.onnx
+speech/voices/*.onnx.json
+speech/cache/
+backend/storage/app/audio/
+
+# sistema
+.DS_Store
+
+# plano pessoal (não publicar)
+PLAN.md
+
+# fixtures de áudio dos testes e2e (geradas por e2e/generate-fixtures.mjs)
+frontend/e2e/fixtures/*.wav

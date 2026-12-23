@@ -1,0 +1,168 @@
+<section class="progress-view">
+  <div class="toolbar">
+    <label for="progress-filter">Filtrar por texto</label>
+    <select id="progress-filter" (change)="onFilter($event)">
+      <option value="">Todos os textos</option>
+      @for (text of texts(); track text.id) {
+        <option [value]="text.id">{{ text.title }}</option>
+      }
+    </select>
+
+    <label for="progress-target">Vaga</label>
+    <select id="progress-target" (change)="onTargetFilter($event)">
+      <option value="">Todas as vagas</option>
+      @for (target of targets(); track target.id) {
+        <option [value]="target.id">{{ target.title }}</option>
+      }
+    </select>
+  </div>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (loading()) {
+    <p class="muted">Carregando...</p>
+  }
+
+  @if (data(); as d) {
+    @if (d.totals.attempts === 0) {
+      <p class="empty">Nenhuma tentativa ainda. Pratique uma frase na aba Prática.</p>
+    } @else {
+      <div class="cards">
+        <div class="card">
+          <span>Tentativas</span>
+          <strong>{{ d.totals.attempts }}</strong>
+        </div>
+        <div class="card">
+          <span>Score médio</span>
+          <strong>{{ d.totals.avg_score }}%</strong>
+        </div>
+        <div class="card">
+          <span>Melhor score</span>
+          <strong>{{ d.totals.best_score }}%</strong>
+        </div>
+        <div class="card">
+          <span>WPM médio</span>
+          <strong>{{ d.totals.avg_wpm }}</strong>
+        </div>
+        <div class="card">
+          <span>Sequência</span>
+          <strong>{{ d.totals.streak_days }} dia(s)</strong>
+        </div>
+      </div>
+
+      <h2>Evolução</h2>
+      <p class="hint">Últimas {{ d.evolution.length }} tentativas, da mais antiga para a mais recente.</p>
+      <div class="evolution">
+        @for (point of d.evolution; track $index) {
+          <div class="bar-wrap" [title]="point.score + '% · ' + formatDate(point.date)">
+            <div [class]="'bar ' + chipClass(point.score)" [style.height.%]="point.score"></div>
+          </div>
+        }
+      </div>
+
+      <h2>Distribuição de scores</h2>
+      <div class="distribution">
+        @for (bucket of distribution(); track bucket.key) {
+          <div class="bucket">
+            <span class="bucket-label">{{ bucket.key }}</span>
+            <div class="bucket-bar">
+              <div [class]="'bucket-fill ' + chipClass(bucket.mid)" [style.width.%]="bucket.percent"></div>
+            </div>
+            <span class="bucket-count">{{ bucket.count }}</span>
+          </div>
+        }
+      </div>
+
+      <h2>Palavras fracas</h2>
+      @if (d.weak_words.length) {
+        <ul class="weak-words">
+          @for (word of d.weak_words; track word.word) {
+            <li>
+              <strong>{{ word.word }}</strong>
+              <span>{{ word.errors }}× erro</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="muted">Nenhuma palavra fraca registrada ainda.</p>
+      }
+
+      <h2>Frases mais difíceis</h2>
+      @if (d.hardest_sentences.length) {
+        <table class="by-text hardest">
+          <thead>
+            <tr>
+              <th>Frase</th>
+              <th>Texto</th>
+              <th>Tentativas</th>
+              <th>Média</th>
+              <th>Melhor</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of d.hardest_sentences; track item.sentence_id) {
+              <tr>
+                <td>{{ item.sentence }}</td>
+                <td>{{ item.text_title }}</td>
+                <td>{{ item.attempts }}</td>
+                <td>
+                  <span [class]="'score-chip ' + chipClass(item.avg_score)">{{ item.avg_score }}%</span>
+                </td>
+                <td>{{ item.best_score }}%</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <p class="muted">Pratique algumas frases para ver as mais difíceis.</p>
+      }
+
+      <h2>Por texto</h2>
+      <table class="by-text">
+        <thead>
+          <tr>
+            <th>Texto</th>
+            <th>Tentativas</th>
+            <th>Média</th>
+            <th>Melhor</th>
+            <th>WPM</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of d.by_text; track item.text_id) {
+            <tr>
+              <td>{{ item.title }}</td>
+              <td>{{ item.attempts }}</td>
+              <td>
+                <span [class]="'score-chip ' + chipClass(item.avg_score)">{{ item.avg_score }}%</span>
+              </td>
+              <td>{{ item.best_score }}%</td>
+              <td>{{ item.avg_wpm }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <h2>Histórico recente</h2>
+      <ul class="recent">
+        @for (attempt of d.recent; track attempt.id) {
+          <li>
+            <span [class]="'score-chip ' + chipClass(attempt.score)">{{ attempt.score }}%</span>
+            <div class="info">
+              <p>{{ attempt.sentence }}</p>
+              <small>
+                {{ attempt.text_title }}
+                @if (attempt.wpm) {
+                  · {{ attempt.wpm }} WPM
+                }
+                · {{ formatDate(attempt.created_at) }}
+              </small>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  }
+</section>

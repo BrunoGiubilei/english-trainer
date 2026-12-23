@@ -1,0 +1,151 @@
+<section class="configure">
+  <section class="panel">
+    <h2>Perfil</h2>
+    <p class="hint">Esses dados entram nos textos gerados pela IA.</p>
+    <form (ngSubmit)="saveProfile()">
+      <div class="grid">
+        <label>Nome <input [(ngModel)]="profileForm.name" name="name" /></label>
+        <label>Cargo / headline <input [(ngModel)]="profileForm.headline" name="headline" /></label>
+        <label>Localização <input [(ngModel)]="profileForm.location" name="location" /></label>
+        <label>
+          Anos de experiência
+          <input type="number" min="0" max="60" [(ngModel)]="profileForm.years_experience" name="years" />
+        </label>
+        <label>
+          Nível de inglês
+          <select [(ngModel)]="profileForm.english_level" name="level">
+            <option value="">-</option>
+            <option value="beginner">Iniciante</option>
+            <option value="intermediate">Intermediário</option>
+            <option value="advanced">Avançado</option>
+            <option value="fluent">Fluente</option>
+          </select>
+        </label>
+      </div>
+      <label class="full">
+        Intro pessoal (opcional)
+        <textarea rows="4" [(ngModel)]="profileForm.personal_intro" name="intro"></textarea>
+      </label>
+      <div class="actions">
+        <button type="submit" [disabled]="busy()">Salvar perfil</button>
+        @if (profileMessage()) {
+          <span class="ok">{{ profileMessage() }}</span>
+        }
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>LLM</h2>
+    <p class="hint">
+      A chave fica criptografada no seu banco local (SQLite) e nunca é exibida de volta.
+    </p>
+    <p class="status">
+      @if (llm()?.configured) {
+        <span class="badge ok">chave configurada</span>
+      } @else {
+        <span class="badge warn">sem chave</span>
+      }
+    </p>
+    <form (ngSubmit)="saveLlm()">
+      <div class="grid">
+        <label>
+          Base URL
+          <input [(ngModel)]="llmForm.base_url" name="baseUrl" placeholder="https://api.subq.ai/v1" />
+        </label>
+        <label>
+          Modelo
+          <input [(ngModel)]="llmForm.model" name="model" placeholder="subq-savant-1.4" />
+        </label>
+        <label>
+          API key
+          <input
+            type="password"
+            autocomplete="new-password"
+            [(ngModel)]="llmForm.api_key"
+            name="apiKey"
+            placeholder="cole a chave (não é exibida depois)"
+          />
+        </label>
+      </div>
+      <div class="actions">
+        <button type="submit" [disabled]="busy()">Salvar LLM</button>
+        <button
+          type="button"
+          class="secondary"
+          [disabled]="testingLlm() || !llm()?.configured"
+          (click)="testLlm()"
+        >
+          {{ testingLlm() ? 'Testando...' : 'Testar conexão' }}
+        </button>
+        @if (llmMessage()) {
+          <span [class]="llmOk() ? 'ok' : 'fail'">{{ llmMessage() }}</span>
+        }
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>Vagas em estudo</h2>
+    <p class="hint">Cadastre uma ou mais vagas; o conteúdo gerado fica ligado a cada uma.</p>
+
+    <form class="target-form" (ngSubmit)="saveTarget()">
+      <div class="grid">
+        <label>
+          Título
+          <input [(ngModel)]="targetForm.title" name="title" placeholder="Ex.: Backend Developer - Acme" />
+        </label>
+        <label>Empresa <input [(ngModel)]="targetForm.company" name="company" /></label>
+      </div>
+      <label class="full">
+        Descrição da vaga
+        <textarea rows="3" [(ngModel)]="targetForm.job_description" name="jd"></textarea>
+      </label>
+      <label class="full">
+        Tecnologias (separadas por vírgula)
+        <input [(ngModel)]="targetForm.technologies" name="tech" placeholder="PHP, Laravel, Kafka" />
+      </label>
+      <label class="full">
+        Texto base (opcional)
+        <textarea rows="2" [(ngModel)]="targetForm.base_text" name="base"></textarea>
+      </label>
+      <div class="actions">
+        <button type="submit" [disabled]="busy() || !targetForm.title.trim()">
+          {{ editingTargetId ? 'Salvar vaga' : 'Adicionar vaga' }}
+        </button>
+        @if (editingTargetId) {
+          <button type="button" class="secondary" (click)="cancelTargetEdit()">Cancelar</button>
+        }
+        @if (targetMessage()) {
+          <span class="ok">{{ targetMessage() }}</span>
+        }
+      </div>
+    </form>
+
+    @if (loading()) {
+      <p class="muted">Carregando...</p>
+    } @else {
+      <ul class="targets">
+        @for (target of targets(); track target.id) {
+          <li>
+            <div class="target-info">
+              <strong>{{ target.title }}</strong>
+              @if (target.company) {
+                <span class="company">· {{ target.company }}</span>
+              }
+              <small>{{ target.texts_count ?? 0 }} textos</small>
+            </div>
+            <div class="row-actions">
+              <button type="button" class="secondary" (click)="editTarget(target)">editar</button>
+              <button type="button" class="danger" (click)="deleteTarget(target)">excluir</button>
+            </div>
+          </li>
+        } @empty {
+          <li class="muted">Nenhuma vaga cadastrada.</li>
+        }
+      </ul>
+    }
+  </section>
+
+  <app-generator [targets]="targets()" />
+</section>

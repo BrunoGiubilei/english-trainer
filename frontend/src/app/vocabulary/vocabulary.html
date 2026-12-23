@@ -1,0 +1,58 @@
+<section class="vocab">
+  <div class="stats">
+    <div class="stat">
+      <span>Vencidas</span>
+      <strong>{{ stats()?.due ?? 0 }}</strong>
+    </div>
+    <div class="stat">
+      <span>Revisadas</span>
+      <strong>{{ stats()?.reviewed ?? 0 }}</strong>
+    </div>
+    <div class="stat">
+      <span>Total</span>
+      <strong>{{ stats()?.total ?? 0 }}</strong>
+    </div>
+  </div>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (loading()) {
+    <p class="muted">Carregando...</p>
+  } @else if (current(); as word) {
+    <section class="card">
+      <p class="position">Palavra {{ index() + 1 }} de {{ queue().length }}</p>
+      <h2 class="term">{{ word.term }}</h2>
+      @if (word.phonetic) {
+        <p class="phonetic">{{ word.phonetic }}</p>
+      }
+      @if (word.tech_tag) {
+        <span class="tag">{{ word.tech_tag }}</span>
+      }
+
+      @if (revealed()) {
+        <p class="translation">{{ word.translation_pt }}</p>
+        <div class="quality">
+          <button type="button" class="q bad" (click)="review(2)">Não lembrei</button>
+          <button type="button" class="q ok" (click)="review(3)">Difícil</button>
+          <button type="button" class="q good" (click)="review(4)">Bom</button>
+          <button type="button" class="q easy" (click)="review(5)">Fácil</button>
+        </div>
+      } @else {
+        <button type="button" class="secondary" (click)="revealed.set(true)">
+          Mostrar tradução
+        </button>
+      }
+    </section>
+
+    @if (lastResult(); as r) {
+      <p class="feedback">
+        <strong>{{ r.term }}</strong> revisada: próxima em {{ r.interval_days }} dia(s)
+        (ease {{ r.ease }}).
+      </p>
+    }
+  } @else {
+    <p class="empty">Nenhuma palavra vencida. 🎉</p>
+  }
+</section>

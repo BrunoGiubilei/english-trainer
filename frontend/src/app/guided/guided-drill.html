@@ -1,0 +1,315 @@
+<section class="guided">
+  @if (loading()) {
+    <p class="muted">Carregando...</p>
+  } @else if (current(); as sentence) {
+    <div class="text-picker">
+      <label>
+        Conjunto de perguntas
+        <select [ngModel]="selectedTextId()" (ngModelChange)="selectText($event)">
+          @for (text of texts(); track text.id) {
+            <option [ngValue]="text.id">{{ text.title }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    @if (finished()) {
+      <div class="celebration">
+        <h2>Todas as perguntas respondidas! 🎉</h2>
+        <p class="muted">Revise qualquer pergunta clicando nas bolinhas abaixo.</p>
+        <button type="button" class="secondary" (click)="resetAll()">Recomeçar do zero</button>
+      </div>
+    }
+
+    <div class="drill-head">
+      <p class="position">
+        Pergunta {{ progress().index + 1 }} de {{ sentences().length }} · Dica
+        {{ progress().level + 1 }} de {{ maxLevel + 1 }}
+      </p>
+      <div class="level-dots" aria-label="nível de dica da resposta esperada">
+        @for (level of levels; track level) {
+          <button
+            type="button"
+            class="dot"
+            [class.on]="level <= progress().level"
+            (click)="setLevel(level)"
+            [title]="'Mostrar dica nível ' + (level + 1)"
+          ></button>
+        }
+      </div>
+    </div>
+
+    <div class="question-dots" aria-label="perguntas do treino">
+      @for (item of sentences(); track item.id; let i = $index) {
+        <button
+          type="button"
+          class="qdot"
+          [class.current]="i === progress().index"
+          [class.done]="progress().done[i]"
+          (click)="jumpTo(i)"
+          [title]="item.en"
+        >
+          {{ i + 1 }}
+        </button>
+      }
+    </div>
+
+    <section class="question-card">
+      <p class="label">Pergunta</p>
+      <p class="question">{{ sentence.en }}</p>
+      <div class="actions">
+        <button type="button" class="secondary" (click)="playQuestion()">▶ Ouvir pergunta</button>
+        <button type="button" class="secondary" (click)="restart()">↺ Reiniciar pergunta</button>
+      </div>
+    </section>
+
+    <section class="expected">
+      <div class="expected-head">
+        <p class="label">Resposta esperada</p>
+        <div class="actions">
+          @if (sentence.answer_en) {
+            <button type="button" class="secondary" (click)="playExpected()">▶ Ouvir</button>
+          }
+          <button type="button" class="secondary" (click)="expectedOpen.set(!expectedOpen())">
+            {{ expectedOpen() ? 'Esconder' : 'Mostrar' }}
+          </button>
+        </div>
+      </div>
+
+      @if (expectedOpen()) {
+        @if (sentence.answer_en) {
+          <p class="masked">
+            @for (word of masked(); track $index) {
+              <span [class.hidden]="word.hidden">{{ word.display }}</span>
+            }
+          </p>
+          @if (sentence.tips_pt) {
+            <p class="tip">💡 {{ sentence.tips_pt }}</p>
+          }
+        } @else {
+          <p class="muted">Ainda não há resposta esperada para esta pergunta.</p>
+          <button
+            type="button"
+            class="secondary"
+            [disabled]="answerLoading() || !feedbackEnabled()"
+            (click)="generateAnswer()"
+          >
+            {{ answerLoading() ? 'Gerando...' : 'Gerar resposta esperada com IA' }}
+          </button>
+          @if (!feedbackEnabled()) {
+            <p class="hint">Configure a chave de IA na aba Configurar para gerar.</p>
+          }
+        }
+      }
+    </section>
+
+    @if (stage() === 'repeat') {
+      <section class="step">
+        <p class="label">1. Ouça e repita a pergunta</p>
+
+        <div class="actions">
+          <button
+            type="button"
+            class="record"
+            [class.recording]="recording()"
+            [disabled]="uploading()"
+            (click)="toggleRecording()"
+          >
+            {{ recordLabel() }}
+          </button>
+          @if (hasRecording()) {
+            <button type="button" class="secondary" (click)="playYourRecording()">
+              ▶ Ouvir você
+            </button>
+          }
+          <button type="button" class="secondary" (click)="skipRepeat()">
+            Pular para resposta
+          </button>
+          @if (player.playing(); as playing) {
+            <button type="button" class="secondary stop" (click)="player.stop()">
+              ⏹ Parar ({{ playing }})
+            </button>
+          }
+        </div>
+
+        @if (repeatResult(); as r) {
+          <div class="score-row">
+            <span [class]="'score-chip ' + chipClass(r.score)">{{ r.score }}%</span>
+            <span class="meta"
+              >{{ r.correct }}/{{ r.target_total }} palavras · {{ r.wpm ?? '-' }} WPM</span
+            >
+          </div>
+          <p class="diff">
+            @for (token of r.diff; track $index) {
+              @switch (token.type) {
+                @case ('equal') {
+                  <span class="tok equal">{{ token.word }}</span>
+                }
+                @case ('replace') {
+                  <span class="tok replace" [title]="'alvo: ' + token.target">
+                    {{ token.spoken }}<em>→ {{ token.target }}</em>
+                  </span>
+                }
+                @case ('missing') {
+                  <span class="tok missing" [title]="'faltou: ' + token.word">{{
+                    token.word
+                  }}</span>
+                }
+                @case ('extra') {
+                  <span class="tok extra">{{ token.word }}</span>
+                }
+              }
+            }
+          </p>
+        }
+      </section>
+    } @else {
+      <section class="step">
+        <p class="label">2. Responda em voz alta</p>
+
+        <div class="actions">
+          <button
+            type="button"
+            class="record"
+            [class.recording]="recording()"
+            [disabled]="uploading()"
+            (click)="toggleRecording()"
+          >
+            {{ recordLabel() }}
+          </button>
+          @if (hasRecording()) {
+            <button type="button" class="secondary" (click)="playYourRecording()">
+              ▶ Ouvir você
+            </button>
+          }
+          @if (player.playing(); as playing) {
+            <button type="button" class="secondary stop" (click)="player.stop()">
+              ⏹ Parar ({{ playing }})
+            </button>
+          }
+        </div>
+
+        @if (answerResult(); as r) {
+          <div class="metrics">
+            <div class="metric">
+              <span>WPM</span>
+              <strong>{{ r.wpm ?? '-' }}</strong>
+            </div>
+            <div class="metric">
+              <span>Palavras</span>
+              <strong>{{ r.word_count }}</strong>
+            </div>
+            <div class="metric">
+              <span>Duração</span>
+              <strong>{{ r.duration }}s</strong>
+            </div>
+            <div class="metric" [class.warn]="r.filler_total > 0">
+              <span>Fillers</span>
+              <strong>{{ r.filler_total }}</strong>
+            </div>
+            <div class="metric" [class.warn]="r.repetition_total > 0">
+              <span>Repetições</span>
+              <strong>{{ r.repetition_total }}</strong>
+            </div>
+          </div>
+
+          @if (uncertainSegments().length) {
+            <p class="label">Trechos que a ferramenta talvez não tenha entendido</p>
+            <p class="uncertain-list">
+              @for (segment of uncertainSegments(); track $index) {
+                <span class="uncertain" [title]="'confiança: ' + segment.avg_logprob">
+                  {{ segment.text }}
+                </span>
+              }
+            </p>
+          }
+
+          @if (entries(r.fillers).length) {
+            <p class="label">Fillers</p>
+            <ul class="chip-list">
+              @for (entry of entries(r.fillers); track entry[0]) {
+                <li>{{ entry[0] }} × {{ entry[1] }}</li>
+              }
+            </ul>
+          }
+
+          @if (entries(r.repetitions).length) {
+            <p class="label">Repetições</p>
+            <ul class="chip-list repeat">
+              @for (entry of entries(r.repetitions); track entry[0]) {
+                <li>{{ entry[0] }} × {{ entry[1] }}</li>
+              }
+            </ul>
+          }
+
+          <p class="label">Transcrição</p>
+          <p class="transcript">{{ r.transcript }}</p>
+
+          <div class="result-actions">
+            @if (feedbackEnabled()) {
+              <button
+                type="button"
+                class="secondary"
+                [disabled]="feedbackLoading()"
+                (click)="requestFeedback()"
+              >
+                {{ feedbackLoading() ? 'Validando...' : 'Validar com IA' }}
+              </button>
+            } @else {
+              <p class="hint">Configure a IA na aba Configurar para validar a resposta.</p>
+            }
+            <button type="button" class="secondary" (click)="nextQuestion()">
+              Próxima pergunta →
+            </button>
+          </div>
+
+          @if (feedback(); as f) {
+            <section class="ai-feedback">
+              <p class="label">Validação por IA</p>
+              <div class="verdict-row">
+                <span [class]="'verdict ' + f.answers_question">
+                  {{ verdictLabel(f.answers_question) }}
+                </span>
+              </div>
+              <p class="verdict-text">{{ f.verdict }}</p>
+
+              @if (f.strengths.length) {
+                <p class="label good-label">Pontos fortes</p>
+                <ul class="feedback-list good-list">
+                  @for (item of f.strengths; track $index) {
+                    <li>{{ item }}</li>
+                  }
+                </ul>
+              }
+
+              @if (f.improvements.length) {
+                <p class="label bad-label">Melhorias</p>
+                <ul class="feedback-list bad-list">
+                  @for (item of f.improvements; track $index) {
+                    <li>{{ item }}</li>
+                  }
+                </ul>
+              }
+
+              @if (f.suggested_answer) {
+                <p class="label">Resposta sugerida</p>
+                <p class="suggested">{{ f.suggested_answer }}</p>
+                <button type="button" class="secondary" (click)="playSuggested()">
+                  ▶ Ouvir sugestão
+                </button>
+              }
+            </section>
+          }
+        }
+      </section>
+    }
+
+    @if (message(); as msg) {
+      <p class="message">{{ msg }}</p>
+    }
+
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+  }
+</section>

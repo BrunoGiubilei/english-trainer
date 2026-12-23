@@ -1,0 +1,87 @@
+<section class="panel generator">
+  <h2>Gerar conteúdo com IA</h2>
+  <p class="hint">
+    A IA usa o perfil + a vaga escolhida para criar textos, perguntas e glossário.
+    Nada é salvo antes da aprovação.
+  </p>
+
+  <div class="grid">
+    <label>
+      Vaga
+      <select [(ngModel)]="targetId" name="genTarget">
+        <option [ngValue]="null">Selecione...</option>
+        @for (target of targets(); track target.id) {
+          <option [ngValue]="target.id">{{ target.title }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      Perguntas de entrevista
+      <input type="number" min="1" max="20" [(ngModel)]="questions" name="genQuestions" />
+    </label>
+  </div>
+
+  <div class="checks">
+    <label><input type="checkbox" [(ngModel)]="includeIntro" name="genIntro" /> Intro pessoal</label>
+    <label><input type="checkbox" [(ngModel)]="includeInterview" name="genInterview" /> Perguntas + templates</label>
+    <label><input type="checkbox" [(ngModel)]="includeTech" name="genTech" /> Tech talk</label>
+    <label><input type="checkbox" [(ngModel)]="includeGlossary" name="genGlossary" /> Glossário</label>
+  </div>
+
+  <div class="actions">
+    <button type="button" [disabled]="generating()" (click)="generate()">
+      {{ generating() ? 'Gerando...' : 'Gerar conteúdo' }}
+    </button>
+    @if (message()) {
+      <span class="ok">{{ message() }}</span>
+    }
+  </div>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (generation(); as g) {
+    <section class="preview">
+      <h3>
+        Preview
+        @if (g.model) {
+          <small>· {{ g.model }}</small>
+        }
+      </h3>
+
+      @for (text of g.content.texts; track $index) {
+        <article class="preview-text">
+          <h4>{{ text.title }} <span class="kind">{{ text.kind }}</span></h4>
+          <ol>
+            @for (sentence of text.sentences; track $index) {
+              <li>{{ sentence }}</li>
+            }
+          </ol>
+        </article>
+      }
+
+      @if (g.content.words.length) {
+        <h4>Glossário</h4>
+        <ul class="words">
+          @for (word of g.content.words; track word.term) {
+            <li>
+              <strong>{{ word.term }}</strong>
+              {{ word.translation_pt }}
+              @if (word.phonetic) {
+                <em>{{ word.phonetic }}</em>
+              }
+            </li>
+          }
+        </ul>
+      }
+
+      <div class="actions">
+        <button type="button" [disabled]="approving()" (click)="approve()">
+          {{ approving() ? 'Salvando...' : 'Aprovar e salvar' }}
+        </button>
+        <button type="button" class="secondary" (click)="discard()">Descartar</button>
+      </div>
+    </section>
+  }
+</section>

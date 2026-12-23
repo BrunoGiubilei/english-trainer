@@ -1,0 +1,177 @@
+# English Trainer
+
+A local-first web app to practice English for job interviews: read-aloud drills
+with word-level scoring, guided memorization, free interview answers with speech
+metrics, spaced-repetition vocabulary, and AI-generated practice content built
+from your own profile and job descriptions.
+
+The interface is in **Brazilian Portuguese**; the practice content is in
+**English**.
+
+## Features
+
+- **Read-aloud practice** - Whisper transcription, word diff, score, WPM,
+  playback of your recording and of the reference sentence (Piper TTS)
+- **Guided interview** - each question paired with an expected answer:
+  listen to and repeat the question, then answer; navigate/replay any question
+  through the progress dots, restart a question, and optionally validate the
+  answer with the LLM (does it answer the question? what to improve?)
+- **Interview mode** - answer questions freely and get WPM, filler words
+  (`uh`, `um`, `like`...) and repetition metrics
+- **Vocabulary drills** - tech glossary with SM-2 spaced repetition
+- **Progress dashboard** - score evolution, distribution, weak words, hardest
+  sentences, WPM and practice streak
+- **Configurable profile and multiple job targets** - each target has its own
+  job description, technologies and generated content
+- **Optional AI generation** - bring your own OpenAI-compatible API key to
+  generate intro, interview questions, answer templates, tech talk and glossary;
+  preview before saving
+- **Listen to selected text** - select any text on the page and hear it
+- **Everything local** - no accounts, no telemetry
+
+## Stack
+
+| Layer | Technology |
+|---|---|
+| Backend | Laravel 13 (API) + SQLite |
+| Frontend | Angular 22 |
+| Speech (STT/TTS) | Python 3.12 + FastAPI + faster-whisper (`base`) + Piper |
+| Execution | Local desktop, no Docker |
+
+Local services: speech `http://localhost:8710`, API `http://localhost:8080`,
+frontend `http://localhost:4200`.
+
+## Requirements
+
+- PHP 8.3+ with `pdo_sqlite`, `mbstring`, `openssl`, `fileinfo`
+- [Composer](https://getcomposer.org/)
+- Node.js 22+ and npm
+- Python 3.12+ and [uv](https://docs.astral.sh/uv/)
+- SQLite
+
+The Whisper `base` model (~150 MB) is downloaded from Hugging Face on first run;
+the Piper voice is ~61 MB, downloaded by a script.
+
+## Getting started
+
+### Backend
+
+```bash
+cd backend
+composer install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate --seed
+cd ..
+```
+
+`--seed` loads interview questions, the tech glossary and a fictional demo
+persona. To start empty, run `php artisan migrate` and seed only what you want.
+
+### Frontend
+
+```bash
+cd frontend
+npm install
+cd ..
+```
+
+### Speech service
+
+```bash
+cd speech
+uv venv .venv
+uv pip install -r requirements.txt
+./scripts/download-voice.sh
+cd ..
+```
+
+### Run
+
+```bash
+./scripts/english-trainer.sh start
+```
+
+Open http://localhost:4200. Use `./scripts/english-trainer.sh status` or
+`./scripts/english-trainer.sh stop` to check or stop the three services.
+
+## First run
+
+1. Open the **Configurar** tab and fill in your profile.
+2. Add a **job target**: paste the job description and the technologies you
+   want to study.
+3. Optionally add your **LLM API key** (stored encrypted locally), the base URL
+   and the model.
+4. Use **Gerar conteúdo com IA**, review the preview and approve it.
+5. Practice in **Prática**, **Entrevista** or **Vocabulário** and follow
+   **Progresso**.
+
+## Configuration
+
+| Where | What |
+|---|---|
+| Configurar tab | Profile, LLM base URL / model / API key, job targets |
+| `backend/.env` | `APP_URL`, `SPEECH_SERVICE_URL` (default `http://localhost:8710`) |
+| `speech` env | `WHISPER_MODEL` (default `base`), `PIPER_VOICE` (default `en_US-mike-medium`) |
+| `scripts/english-trainer.sh` | Service ports |
+
+The API key is encrypted with your `APP_KEY` and stored in SQLite. Changing
+`APP_KEY` makes the stored key unreadable - save it again in the panel.
+
+## Privacy
+
+- Everything runs on your machine: SQLite database, recordings under
+  `backend/storage/app/audio`, TTS cache under `speech/cache`.
+- No accounts, no telemetry, no cloud storage.
+- The LLM API key is encrypted at rest and never returned by the API.
+- If you configure a cloud LLM (SubQ, OpenAI...), the text you submit for
+  generation or feedback is sent to that provider under its own terms.
+  Without an LLM key the app works fully offline.
+
+## Tests
+
+```bash
+# backend (PHPUnit + feature tests)
+cd backend && php artisan test
+
+# frontend unit tests
+cd frontend && npx ng test --watch=false
+
+# e2e (needs the services running and Chromium for Playwright)
+cd frontend
+npx playwright install chromium
+node e2e/generate-fixtures.mjs
+node e2e/phase1.mjs        # also: phase0, phase2, phase3, phase4,
+                          #       guided, audio-tools, configure
+```
+
+The e2e scripts use a simulated microphone (Chromium fake media flags) and the
+audio fixtures are generated by `e2e/generate-fixtures.mjs` (not committed).
+
+## Project structure
+
+```
+backend/     Laravel API, SQLite, scoring, SM-2, LLM generation
+frontend/    Angular app (practice, interview, guided drill, vocabulary,
+             progress, settings)
+speech/      FastAPI service (/transcribe with faster-whisper, /tts with Piper)
+scripts/     english-trainer.sh (start/stop/restart/status)
+```
+
+## Troubleshooting
+
+- **Microphone blocked**: browsers only allow `getUserMedia` on `localhost` or
+  HTTPS. Open http://localhost:4200, not the machine IP.
+- **First transcription is slow**: the Whisper model is being downloaded; later
+  calls take 1-3 s on CPU.
+- **Speech service fails on startup**: check `speech/voices/` (run the download
+  script) and `.run/speech.log`.
+- **`php`/`node` not found**: install them or export their directories in PATH;
+  the run script also picks up `~/.local/php`, `~/.local/bin` and
+  `~/.local/node/bin` when they exist.
+
+## License
+
+[GPL-3.0-or-later](LICENSE). Third-party software and model licenses are listed
+in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

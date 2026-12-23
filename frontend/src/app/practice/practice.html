@@ -1,0 +1,161 @@
+<section class="layout">
+  <aside class="library">
+    <h2>Textos</h2>
+    <select
+      class="target-filter"
+      [value]="targetId() ?? ''"
+      (change)="setTarget($any($event.target).value ? +$any($event.target).value : null)"
+    >
+      <option value="">Todas as vagas</option>
+      @for (target of targets(); track target.id) {
+        <option [value]="target.id">{{ target.title }}</option>
+      }
+    </select>
+    <div class="chips">
+      @for (option of kindOptions; track option.value) {
+        <button
+          type="button"
+          [class.active]="kind() === option.value"
+          (click)="setKind(option.value)"
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
+    @if (loading()) {
+      <p class="muted">Carregando...</p>
+    }
+    @for (text of texts(); track text.id) {
+      <h3>
+        {{ text.title }}
+        <button type="button" class="archive" title="arquivar texto" (click)="archive(text)">
+          arquivar
+        </button>
+      </h3>
+      <ol class="sentences">
+        @for (sentence of text.sentences; track sentence.id) {
+          <li>
+            <button
+              type="button"
+              [class.active]="selected()?.id === sentence.id"
+              (click)="select(sentence)"
+            >
+              <span class="num">{{ sentence.position }}</span>
+              <span class="en">{{ sentence.en }}</span>
+              @if (sentence.attempts_count) {
+                <span class="best" [class.perfect]="sentence.best_score === 100">
+                  {{ sentence.best_score }}%
+                </span>
+              }
+            </button>
+          </li>
+        }
+      </ol>
+    }
+  </aside>
+
+  <main class="practice">
+    @if (selected(); as sentence) {
+      <section class="target-card">
+        <p class="label">Frase-alvo</p>
+        <p class="target">{{ sentence.en }}</p>
+        <button type="button" class="secondary" (click)="playPiper()">▶ Ouvir (Piper)</button>
+      </section>
+
+      <div class="record-row">
+        <button
+          type="button"
+          class="record"
+          [class.recording]="recording()"
+          [disabled]="uploading()"
+          (click)="toggleRecording()"
+        >
+          {{ recording() ? 'Parar' : uploading() ? 'Avaliando...' : 'Gravar' }}
+        </button>
+        @if (hasRecording()) {
+          <button type="button" class="secondary" (click)="playYourRecording()">▶ Ouvir você</button>
+        }
+        @if (player.playing(); as playing) {
+          <button type="button" class="secondary stop" (click)="player.stop()">
+            ⏹ Parar ({{ playing }})
+          </button>
+        }
+      </div>
+
+      @if (error()) {
+        <p class="error">{{ error() }}</p>
+      }
+
+      @if (result(); as r) {
+        <section class="result">
+          <div [class]="scoreClass()">
+            <strong>{{ r.score }}%</strong>
+            <span>{{ r.correct }}/{{ r.target_total }} palavras</span>
+            @if (r.wpm) {
+              <span>{{ r.wpm }} WPM</span>
+            }
+          </div>
+
+          <p class="label">Diff</p>
+          <p class="diff">
+            @for (token of r.diff; track $index) {
+              @switch (token.type) {
+                @case ('equal') {
+                  <span class="tok equal">{{ token.word }}</span>
+                }
+                @case ('replace') {
+                  <span class="tok replace" [title]="'alvo: ' + token.target">
+                    {{ token.spoken }}<em>→ {{ token.target }}</em>
+                  </span>
+                }
+                @case ('missing') {
+                  <span class="tok missing" [title]="'faltou: ' + token.word">{{ token.word }}</span>
+                }
+                @case ('extra') {
+                  <span class="tok extra">{{ token.word }}</span>
+                }
+              }
+            }
+          </p>
+
+          <p class="label">Transcrição</p>
+          <p class="transcript">{{ r.transcript }}</p>
+
+          @if (errorEntries().length) {
+            <p class="label">Pontos de atenção</p>
+            <ul class="errors">
+              @for (entry of errorEntries(); track entry.key) {
+                <li><strong>{{ entry.count }}×</strong> {{ entry.label }}</li>
+              }
+            </ul>
+          }
+
+          <div class="result-actions">
+            @if (nextSentence(); as next) {
+              <button type="button" class="secondary" (click)="select(next)">Próxima frase →</button>
+            }
+            @if (feedbackEnabled()) {
+              <button
+                type="button"
+                class="secondary"
+                [disabled]="feedbackLoading()"
+                (click)="requestFeedback()"
+              >
+                {{ feedbackLoading() ? 'Gerando correção...' : 'Correção por IA' }}
+              </button>
+            }
+          </div>
+
+          @if (feedback()) {
+            <section class="ai-feedback">
+              <p class="label">Correção por IA</p>
+              <p>{{ feedback() }}</p>
+            </section>
+          }
+        </section>
+      }
+    } @else {
+      <p class="empty">Escolha uma frase à esquerda para começar.</p>
+    }
+  </main>
+</section>

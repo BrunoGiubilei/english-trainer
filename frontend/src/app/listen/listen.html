@@ -1,0 +1,75 @@
+<section class="listen">
+  <header class="listen-head">
+    <h2>Ouvir texto</h2>
+    <p class="muted">
+      Digite uma frase em inglês e pressione Enter. Ela entra no histórico e pode ser ouvida de
+      novo.
+    </p>
+  </header>
+
+  <label class="field">
+    <span>Nova frase</span>
+    <textarea
+      [ngModel]="draft()"
+      (ngModelChange)="updateDraft($event)"
+      (keydown)="onKeydown($event)"
+      [maxlength]="maxChars"
+      rows="3"
+      placeholder="Type an English sentence and press Enter..."
+    ></textarea>
+  </label>
+
+  <div class="meta">
+    <span>
+      {{ draft().length }} / {{ maxChars }} caracteres · Enter adiciona · Shift+Enter quebra linha
+    </span>
+    <button type="button" class="link" [disabled]="!draft().trim()" (click)="addToHistory()">
+      Adicionar
+    </button>
+  </div>
+
+  @if (player.playing(); as playing) {
+    <div class="actions">
+      <button type="button" class="secondary stop" (click)="player.stop()">
+        ⏹ Parar ({{ playing }})
+      </button>
+    </div>
+  }
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  <section class="history">
+    <div class="history-head">
+      <h3>Histórico</h3>
+      @if (history().length) {
+        <button type="button" class="link" (click)="clearHistory()">Limpar histórico</button>
+      }
+    </div>
+
+    @if (!history().length) {
+      <p class="muted">Nada por aqui ainda. Escreva a primeira frase acima.</p>
+    } @else {
+      <ol class="history-list">
+        @for (item of history(); track item.id) {
+          <li class="history-item">
+            <button
+              type="button"
+              class="play"
+              [disabled]="loadingId() === item.id"
+              (click)="speak(item)"
+              title="Ouvir frase"
+            >
+              {{ loadingId() === item.id ? '…' : '▶' }}
+            </button>
+            <span class="history-text">{{ item.text }}</span>
+            <button type="button" class="remove" (click)="remove(item.id)" title="Remover">
+              ×
+            </button>
+          </li>
+        }
+      </ol>
+    }
+  </section>
+</section>

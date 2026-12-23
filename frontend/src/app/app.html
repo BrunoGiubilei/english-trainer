@@ -1,0 +1,64 @@
+<main class="shell">
+  <header>
+    <h1>English Trainer</h1>
+    <p class="subtitle">Leitura em voz alta, entrevista e vocabulário técnico</p>
+  </header>
+
+  <nav class="tabs">
+    <button type="button" [class.active]="view() === 'practice'" (click)="view.set('practice')">
+      Prática
+    </button>
+    <button type="button" [class.active]="view() === 'interview'" (click)="view.set('interview')">
+      Entrevista
+    </button>
+    <button type="button" [class.active]="view() === 'listen'" (click)="view.set('listen')">
+      Ouvir
+    </button>
+    <button type="button" [class.active]="view() === 'vocabulary'" (click)="view.set('vocabulary')">
+      Vocabulário
+    </button>
+    <button type="button" [class.active]="view() === 'progress'" (click)="view.set('progress')">
+      Progresso
+    </button>
+    <button type="button" [class.active]="view() === 'configure'" (click)="view.set('configure')">
+      Configurar
+    </button>
+  </nav>
+
+  @switch (view()) {
+    @case ('practice') {
+      <app-practice />
+    }
+    @case ('interview') {
+      <app-interview />
+    }
+    @case ('listen') {
+      <app-listen />
+    }
+    @case ('vocabulary') {
+      <app-vocabulary />
+    }
+    @case ('progress') {
+      <app-progress />
+    }
+    @case ('configure') {
+      <app-configure />
+    }
+  }
+</main>
+
+@if (floatingAction(); as action) {
+  @if (selectionPos(); as pos) {
+    <button
+      type="button"
+      class="selection-reader"
+      [class.stop]="action === 'stop'"
+      [style.top.px]="pos.top"
+      [style.left.px]="pos.left"
+      (mousedown)="$event.preventDefault()"
+      (click)="onFloatingClick()"
+    >
+      {{ action === 'stop' ? '⏹ Parar' : '🔊 Ouvir texto selecionado' }}
+    </button>
+  }
+}
